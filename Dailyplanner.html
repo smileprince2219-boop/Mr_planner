@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Daily Planner</title>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#6b6b6b;--line:#111;--soft:#f3f3f3;--warn:#c4361f;--ok:#111;--okfg:#fff}
+[data-theme=dark]{--bg:#121212;--fg:#f2f2f2;--mut:#9a9a9a;--line:#f2f2f2;--soft:#1f1f1f;--warn:#ff7a5f;--ok:#f2f2f2;--okfg:#121212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow-x:hidden}
+#app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+h1{font:400 clamp(34px,11vw,46px)/1 "Didot","Bodoni MT","Playfair Display",Georgia,serif;letter-spacing:.02em;text-align:center;margin:6px 0 10px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:17px;font-weight:800;letter-spacing:.04em;margin:0 0 10px}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px;background:var(--bg)}
+.hd{border:1.5px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.hd .r{padding:12px 14px}.hd .r+.r{border-top:1.5px solid var(--line)}
+.hi{font-size:22px;font-weight:800}.dt{color:var(--mut)}
+.days{display:flex;gap:6px;justify-content:space-between;font-weight:800}
+.days span{width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.days .on{background:var(--ok);color:var(--okfg)}
+.bar{height:10px;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.small{font-size:14px;color:var(--mut)}.msg{font-style:italic}
+.row{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.pri{background:var(--ok);color:var(--okfg);font-weight:700}
+button.dng{color:var(--warn);border-color:var(--warn)}
+button.ic{min-width:44px;padding:0}
+.cb{width:32px;height:32px;min-height:32px;min-width:32px;padding:0;border-radius:8px;flex:none;font-weight:900;line-height:1}
+.done .cb{background:var(--ok);color:var(--okfg)}
+.done .tx{text-decoration:line-through;color:var(--mut)}
+input,textarea,select{font:inherit;color:var(--fg);background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;width:100%;padding:6px 2px;outline:0}
+input:focus,textarea:focus{border-bottom-width:2px}
+textarea{border:1.5px solid var(--line);border-radius:10px;padding:10px;resize:none;min-height:120px;display:block}
+select,.addr input{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+input[type=time]{width:112px;flex:none}
+ul{list-style:none;margin:0;padding:0}
+.it{display:flex;gap:8px;align-items:center;padding:3px 0}
+.num{font-weight:800;width:16px;text-align:center;flex:none}
+.mv{display:flex;flex:none}.mv button{border:0;min-width:32px;padding:0;color:var(--mut)}
+.urg .it{border-left:4px solid var(--warn);padding-left:8px}
+.urg h2{color:var(--warn)}
+.addr{display:flex;gap:8px;margin-top:8px}
+.tm{font-size:14px}
+.sl{display:flex;gap:8px;align-items:center}.sl b{width:52px;flex:none;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);padding:6px 0}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#nav button{flex:1;border:0;border-radius:0;min-height:58px;font-weight:600;color:var(--mut)}
+#nav button.on{color:var(--fg);box-shadow:inset 0 3px 0 var(--fg)}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ok);color:var(--okfg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal .w{font-weight:800;font-size:13px}
+.cal button{min-height:46px;padding:0;border-radius:10px;border-color:transparent;position:relative}
+.cal .td{border-color:var(--line)}.cal .sel{background:var(--ok);color:var(--okfg)}
+.cal .has::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.h{display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px 14px;height:auto}
+.h small{display:block;color:var(--mut);font-weight:400}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}.set select{width:auto}
+.big{font:800 38px/1.1 system-ui,sans-serif;margin:4px 0 6px}.set input{width:110px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right}.sp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}.sp span{flex:1}.sp small{display:block;color:var(--mut)}#nav button{font-size:14px;padding:0 2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<nav id="nav">
+<button data-v="today">Today</button>
+<button data-v="calendar">Calendar</button>
+<button data-v="history">History</button>
+<button data-v="wallet">Wallet</button>
+<button data-v="settings">Settings</button>
+</nav>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<script>
+'use strict';
+const KEY='dailyPlanner.v1',$=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fk=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const MSG=["Small steps done today still count as progress.","Start with the task you keep avoiding.","One finished thing beats five half-started ones.","Rest is part of the plan, not a reward for it.","You don't need to feel ready to begin.","Write it down so your mind can let it go.","A calm morning makes a clear afternoon.","Do the next right thing, then the one after.","Progress is quiet. Keep showing up.","Protect your first hour; it sets the tone.","What you finish today, tomorrow's you won't carry.","Done imperfectly is still done.","Choose three things that matter and begin.","Your plan can bend. Your direction doesn't have to.","Drink water, stand up, then continue.","Notice what worked today and repeat it.","Hard tasks get lighter once they're started.","Say no to something so you can say yes to this.","Consistency is built on ordinary days like this one.","Look back at what you finished before looking ahead.","Focus on the next hour, not the whole week.","A short break now saves a long recovery later.","Be as patient with yourself as with a friend.","Today's effort is tomorrow's momentum.","Clear the urgent first, then protect the important.","Learning something small every day adds up fast.","You woke up early for a reason. Use it well.","Plan lightly, act firmly.","End the day by writing tomorrow's first step.","Finish what you can. Carry the rest forward without guilt."];
+const HAB=['Drink water','Take a break','Get enough sleep','Exercise','Eat properly'];
+const SEC={prio:['Top priorities','Add a priority',0],goals:['Goals for today','Add a goal',0],rem:['Reminders','Add a reminder',1],urg:['Urgent','Add an urgent task',1]};
+const blank=()=>({prio:[],goals:[],rem:[],urg:[],sched:{},self:{},notes:'',rev:{},selfR:{}});
+function fix(s){s=s&&typeof s==='object'?s:{};s.days=s.days&&typeof s.days==='object'?s.days:{};s.set=Object.assign({theme:'light',start:5,end:22},s.set);
+s.wal=Object.assign({pot:10000,rate:50,fine:50,since:dk(new Date()),earned:0,spent:[],log:[]},s.wal);if(!Array.isArray(s.wal.spent))s.wal.spent=[];if(!Array.isArray(s.wal.log))s.wal.log=[];if(typeof s.wal.since!=='string')s.wal.since=dk(new Date());['pot','rate','fine','earned'].forEach(x=>{s.wal[x]=Math.max(0,Math.round(+s.wal[x])||0)});
+if(!Array.isArray(s.habits))s.habits=HAB.map(t=>({id:uid(),t}));
+for(const k in s.days){const d=Object.assign(blank(),s.days[k]);['prio','goals','rem','urg'].forEach(x=>{if(!Array.isArray(d[x]))d[x]=[]});if(!d.selfR||typeof d.selfR!=='object')d.selfR={};s.days[k]=d}return s}
+function load(){const raw=localStorage.getItem(KEY);try{return fix(raw&&JSON.parse(raw))}catch(e){try{localStorage.setItem(KEY+'.corrupt',raw)}catch(_){}return fix()}}
+let S=load(),cur=dk(new Date()),todayK=cur,view='today',calM=new Date(),q='',timer=null;
+const D=(k=cur)=>S.days[k]||(S.days[k]=blank());
+const fmt=c=>(c/100).toFixed(2);
+const spentT=()=>S.wal.spent.reduce((a,x)=>a+x.a,0);
+const avail=()=>S.wal.earned-spentT();
+function pay(o){o.r=0;if(cur>todayK||!(o.t||'').trim())return;const W=S.wal,r=Math.min(W.rate,W.pot-W.earned);if(r>0){o.r=r;W.earned+=r;setTimeout(()=>flash('+ KSh '+fmt(r)+' earned'),320)}else if(W.rate>0)setTimeout(()=>flash('Pot fully unlocked. Top it up in Wallet'),320)}
+function unpay(o){const r=o.r||0;if(!r)return true;if(avail()<r){flash('You already spent that money');return false}S.wal.earned-=r;o.r=0;return true}
+function settle(){const W=S.wal;if(!W.fine)return;let tot=0,n=0,ch=false;
+const chk=(k,i)=>{if(i.d||i.f||!(i.t||'').trim())return;i.f=true;ch=true;const c=Math.min(W.fine,Math.max(0,avail()));if(c>0){W.earned-=c;W.log.unshift({id:uid(),k,n:i.t,a:c});tot+=c;n++}};
+Object.keys(S.days).sort().forEach(k=>{if(k>=todayK||k<W.since)return;const d=S.days[k];['prio','goals','rem','urg'].forEach(x=>d[x].forEach(i=>chk(k,i)));Object.values(d.sched).forEach(i=>chk(k,i))});
+if(W.log.length>100)W.log.length=100;
+if(ch)save();if(tot)setTimeout(()=>flash('Missed '+n+' task'+(n>1?'s':'')+': - KSh '+fmt(tot),3500),500)}
+function flush(){if(timer){clearTimeout(timer);timer=null}try{localStorage.setItem(KEY,JSON.stringify(S));flash('Saved ✓')}catch(e){flash('Could not save: storage is full')}}
+function save(){clearTimeout(timer);timer=setTimeout(flush,250)}
+let ft;function flash(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(ft);ft=setTimeout(()=>e.classList.remove('on'),ms||1200)}
+function theme(){document.documentElement.dataset.theme=S.set.theme;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.set.theme==='dark'?'#121212':'#ffffff'}
+function prog(d){let a=0,b=0;['prio','goals','rem','urg'].forEach(k=>d[k].forEach(i=>{a++;if(i.d)b++}));Object.values(d.sched).forEach(i=>{if(i.t){a++;if(i.d)b++}});S.habits.forEach(h=>{a++;if(d.self[h.id])b++});return[b,a]}
+const hasData=d=>d.notes||Object.values(d.rev).some(Boolean)||['prio','goals','rem','urg'].some(k=>d[k].length)||Object.values(d.sched).some(i=>i.t)||Object.values(d.self).some(Boolean);
+const ft2=h=>pad(h)+':00';
+function slots(d){const set=new Set();for(let h=S.set.start;h<=S.set.end;h++)set.add(ft2(h));for(const k in d.sched)if(d.sched[k].t||d.sched[k].e)set.add(k);return[...set].sort()}
+function listHTML(k,d){const[title,ph,tm]=SEC[k],a=d[k];
+const done=a.filter(i=>i.d).length;
+let h=`<section class="card ${k==='urg'?'urg':''}"><h2>${title}</h2>`;
+if(k==='goals')h+=`<div class="bar"><i style="width:${a.length?done/a.length*100:0}%"></i></div><div class="small">${done} out of ${a.length} goals completed${a.length?' · '+(a.length-done)+' remaining':''}</div>`;
+h+='<ul>';a.forEach((i,n)=>{h+=`<li class="it ${i.d?'done':''}"><button class="cb" data-a="tog" data-k="${k}" data-id="${i.id}" aria-label="Mark done">${i.d?'✓':''}</button>${k==='prio'?`<span class="num">${n+1}</span>`:''}<input class="tx" data-k="${k}" data-id="${i.id}" data-f="t" value="${esc(i.t)}" aria-label="${title} item">${tm?`<input class="tm" type="time" data-k="${k}" data-id="${i.id}" data-f="time" value="${esc(i.time||'')}" aria-label="Time">`:''}<span class="mv"><button data-a="up" data-k="${k}" data-id="${i.id}" aria-label="Move up">↑</button><button data-a="dn" data-k="${k}" data-id="${i.id}" aria-label="Move down">↓</button><button data-a="del" data-k="${k}" data-id="${i.id}" aria-label="Delete">✕</button></span></li>`});
+h+='</ul>';if(!a.length)h+=`<div class="empty">Nothing here yet.</div>`;
+h+=`<div class="addr"><input id="add-${k}" data-enter="${k}" placeholder="${ph}…" aria-label="${ph}"><button class="pri" data-a="add" data-k="${k}">Add</button></div></section>`;return h}
+function today(){const d=D(),dt=fk(cur),isT=cur===todayK,hr=new Date().getHours();
+const[b,a]=prog(d),pc=a?Math.round(b/a*100):0;
+const g=isT?(hr<12?'Good morning!':hr<17?'Good afternoon!':'Good evening!'):(cur<todayK?'Looking back':'Planning ahead');
+const mi=Math.floor(dt.getTime()/864e5)%MSG.length;
+let h=`<h1>DAILY PLANNER</h1><div class="hd"><div class="r"><div class="row"><button class="ic" data-a="day" data-n="-1" aria-label="Previous day">‹</button><div style="flex:1;text-align:center"><div class="hi">${g}</div><div class="dt">${dt.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div></div><button class="ic" data-a="day" data-n="1" aria-label="Next day">›</button></div>${isT?'':'<button style="width:100%;margin-top:8px" data-a="goto">Back to today</button>'}</div>
+<div class="r days">${'SMTWTFS'.split('').map((c,i)=>`<span class="${i===dt.getDay()?'on':''}">${c}</span>`).join('')}</div>
+<div class="r"><b>${pc}% of today's plan complete</b><div class="bar"><i style="width:${pc}%"></i></div><div class="small">${b} of ${a} items done</div><div class="small" data-a="wal" style="margin-top:4px;cursor:pointer">💰 KSh ${fmt(avail())} available to spend ›</div><p class="msg" style="margin:8px 0 0">${MSG[mi]}</p></div></div>`;
+h+=listHTML('prio',d)+listHTML('goals',d);
+h+=`<section class="card"><h2>Schedule</h2>`;
+slots(d).forEach(k=>{const s=d.sched[k]||{};h+=`<div class="sl ${s.d?'done':''}"><b>${k}</b><button class="cb" data-a="stog" data-id="${k}" aria-label="Mark done">${s.d?'✓':''}</button><input class="tx" data-k="sched" data-id="${k}" data-f="t" value="${esc(s.t||'')}" placeholder="Plan…" aria-label="Activity at ${k}">${s.e?`<button class="ic" data-a="sdel" data-id="${k}" aria-label="Remove slot">✕</button>`:s.t?`<button class="ic" data-a="sclr" data-id="${k}" aria-label="Clear">✕</button>`:''}</div>`});
+h+=`<div class="addr"><input id="newslot" type="time" aria-label="New slot time"><button class="pri" data-a="sadd" style="flex:1">Add time slot</button></div></section>`;
+h+=listHTML('rem',d)+listHTML('urg',d);
+h+=`<section class="card"><h2>Self-care</h2>`;
+const sc=S.habits.filter(x=>d.self[x.id]).length;
+h+=`<div class="small">${sc} of ${S.habits.length} done today</div><ul>`;
+S.habits.forEach(x=>{h+=`<li class="it ${d.self[x.id]?'done':''}"><button class="cb" data-a="htog" data-id="${x.id}" aria-label="Toggle">${d.self[x.id]?'✓':''}</button><span class="tx" style="flex:1;padding:8px 0">${esc(x.t)}</span></li>`});
+h+=`</ul><div class="addr"><input id="add-hab" data-enter="hab" placeholder="Add a habit…" aria-label="New habit"><button class="pri" data-a="hadd">Add</button></div></section>`;
+h+=`<section class="card"><h2>Notes</h2><textarea id="notes" data-k="notes" placeholder="Ideas, lessons, problems, thoughts for tomorrow…" aria-label="Notes">${esc(d.notes)}</textarea></section>`;
+const R=d.rev;h+=`<section class="card"><h2>Daily review</h2><button data-a="fill" style="width:100%;margin-bottom:10px">Fill completed &amp; unfinished from today</button>`;
+[['done','What I completed'],['fail','What I did not complete'],['learned','What I learned'],['improve','What to improve tomorrow']].forEach(([f,l])=>{h+=`<label class="small">${l}</label><textarea data-k="rev" data-f="${f}" style="min-height:90px;margin-bottom:10px">${esc(R[f]||'')}</textarea>`});
+h+=`<button class="pri" style="width:100%" data-a="carry">Move unfinished tasks to tomorrow</button></section>`;return h}
+function wallet(){const W=S.wal,av=avail(),pc=W.pot?Math.round(W.earned/W.pot*100):0;
+let h=`<h1>WALLET</h1><section class="card"><div class="small">Available to spend</div><div class="big">KSh ${fmt(av)}</div><div class="bar"><i style="width:${pc}%"></i></div><div class="small">KSh ${fmt(W.earned)} unlocked of KSh ${fmt(W.pot)} · KSh ${fmt(W.pot-W.earned)} still locked</div></section>
+<section class="card"><h2>Spend</h2><div class="addr" style="margin-top:0"><input id="sp-a" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount (KSh)"><input id="sp-n" placeholder="What for?"></div><button class="pri" style="width:100%;margin-top:8px" data-a="spend">Spend</button></section>
+<section class="card"><h2>Rules</h2><div class="set"><span>Money pot (KSh)</span><input type="number" inputmode="decimal" min="0" step="1" data-w="pot" value="${W.pot/100}"></div><div class="set"><span>Earned per task (KSh)</span><input type="number" inputmode="decimal" min="0" step="0.05" data-w="rate" value="${W.rate/100}"></div><div class="set"><span>Lost per missed task (KSh)</span><input type="number" inputmode="decimal" min="0" step="0.05" data-w="fine" value="${W.fine/100}"></div><p class="small">Every task, goal, schedule slot or habit you tick unlocks the first amount, until the pot is fully unlocked. Unticking takes it back, unless you have already spent it. Only today and past days earn.</p><p class="small">A task you planned on a past day and did not finish costs the last amount when the day ends. The money goes back into the locked pot, and you cannot lose more than you have. Set it to 0 to turn this off.</p></section>
+<section class="card"><h2>Missed tasks</h2>`;
+if(!W.log.length)h+='<div class="empty">No deductions yet.</div>';
+W.log.slice(0,30).forEach(x=>{h+=`<div class="sp"><span>${esc(x.n)}<small>${fk(x.k).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></span><b>- KSh ${fmt(x.a)}</b></div>`});
+h+=`</section><section class="card"><h2>Spent</h2>`;
+if(!W.spent.length)h+='<div class="empty">Nothing spent yet.</div>';
+W.spent.forEach(x=>{h+=`<div class="sp"><span>${esc(x.n||'Spent')}<small>${new Date(x.t).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</small></span><b>KSh ${fmt(x.a)}</b><button class="ic dng" data-a="unspend" data-id="${x.id}" aria-label="Undo spend">✕</button></div>`});
+return h+'</section>'}
+function calendar(){const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+let h=`<h1>CALENDAR</h1><section class="card"><div class="row" style="margin-bottom:10px"><button class="ic" data-a="mon" data-n="-1" aria-label="Previous month">‹</button><b style="flex:1;text-align:center">${calM.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="ic" data-a="mon" data-n="1" aria-label="Next month">›</button></div><div class="cal">${'SMTWTFS'.split('').map(c=>`<div class="w">${c}</div>`).join('')}`;
+for(let i=0;i<first;i++)h+='<div></div>';
+for(let i=1;i<=n;i++){const k=y+'-'+pad(m+1)+'-'+pad(i);h+=`<button class="${k===todayK?'td':''} ${k===cur?'sel':''} ${S.days[k]&&hasData(S.days[k])?'has':''}" data-a="open" data-id="${k}">${i}</button>`}
+return h+`</div></section><button style="width:100%" data-a="goto">Go to today</button>`}
+function matches(){const t=q.trim().toLowerCase(),out=[];
+Object.keys(S.days).sort().reverse().forEach(k=>{const d=S.days[k];if(!hasData(d))return;
+const txt=[];['prio','goals','rem','urg'].forEach(x=>d[x].forEach(i=>txt.push(i.t)));Object.entries(d.sched).forEach(([a,i])=>i.t&&txt.push(a+' '+i.t));txt.push(d.notes,...Object.values(d.rev));
+const hit=t?txt.find(s=>s&&s.toLowerCase().includes(t)):null;if(t&&!hit)return;
+const[b,a]=prog(d);out.push(`<button class="h" data-a="
