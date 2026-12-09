@@ -23,6 +23,7 @@ jobs:
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
           cp Dailyplanner.html www/index.html
+          cp theme.css www/theme.css && sed -i 's|</head>|<link rel="stylesheet" href="theme.css"></head>|' www/index.html
           sed -i 's|<body>|<body><script>window.onerror=function(m,s,l,c){var d=document.createElement("pre");d.style.cssText="background:#fdd;color:#900;padding:8px;font-size:12px;white-space:pre-wrap";d.textContent="ERROR: "+m+" (line "+l+":"+c+")";document.body.insertBefore(d,document.body.firstChild)}</script>|' www/index.html
           npx cap init "Daily Planner" com.dailyplanner.app --web-dir www
           npx cap add android
