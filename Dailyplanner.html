@@ -160,3 +160,69 @@ Object.keys(S.days).sort().reverse().forEach(k=>{const d=S.days[k];if(!hasData(d
 const txt=[];['prio','goals','rem','urg'].forEach(x=>d[x].forEach(i=>txt.push(i.t)));Object.entries(d.sched).forEach(([a,i])=>i.t&&txt.push(a+' '+i.t));txt.push(d.notes,...Object.values(d.rev));
 const hit=t?txt.find(s=>s&&s.toLowerCase().includes(t)):null;if(t&&!hit)return;
 const[b,a]=prog(d);out.push(`<button class="h" data-a="
+open" data-id="${k}"><b>${fk(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b><small>${b}/${a} done${hit?' · '+esc(hit.slice(0,80)):d.notes?' · '+esc(d.notes.slice(0,80)):''}</small></button>`)});
+return out.join('')||`<div class="empty">${t?'No matches.':'No saved days yet. Add something on Today.'}</div>`}
+const history=()=>`<h1>HISTORY</h1><input id="q" type="search" placeholder="Search tasks, notes and plans…" value="${esc(q)}" style="border:1.5px solid var(--line);border-radius:10px;padding:6px 12px;margin-bottom:12px"><div id="hres">${matches()}</div>`;
+function settings(){const o=(v)=>Array.from({length:24},(_,h)=>`<option value="${h}" ${h===v?'selected':''}>${ft2(h)}</option>`).join('');
+return `<h1>SETTINGS</h1><section class="card"><h2>Appearance</h2><div class="set"><span>Theme</span><select data-s="theme"><option value="light" ${S.set.theme==='light'?'selected':''}>Light</option><option value="dark" ${S.set.theme==='dark'?'selected':''}>Dark</option></select></div></section>
+<section class="card"><h2>Schedule hours</h2><div class="set"><span>Start</span><select data-s="start">${o(S.set.start)}</select></div><div class="set"><span>End</span><select data-s="end">${o(S.set.end)}</select></div></section>
+<section class="card"><h2>Self-care habits</h2><ul>${S.habits.map(x=>`<li class="it"><span style="flex:1">${esc(x.t)}</span><button class="ic dng" data-a="hdel" data-id="${x.id}" aria-label="Delete habit">✕</button></li>`).join('')}</ul></section>
+<section class="card"><h2>Backup</h2><button class="pri" style="width:100%;margin-bottom:8px" data-a="export">Export backup (JSON)</button><button style="width:100%" data-a="import">Import backup</button><p class="small">Importing replaces current data. A safety copy of the current data is kept on this device first.</p></section>
+<section class="card"><h2>Reset</h2><button class="dng" style="width:100%;margin-bottom:8px" data-a="rtoday">Clear the selected day</button><button class="dng" style="width:100%" data-a="rall">Delete all data</button></section>`}
+function render(){const v={today,calendar,history,wallet,settings}[view];$('#app').innerHTML=v();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+document.querySelectorAll('textarea').forEach(grow)}
+function grow(t){t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,t.id==='notes'?160:90)+'px'}
+const find=(k,id)=>D()[k].findIndex(i=>i.id===id);
+function download(){const b=new Blob([JSON.stringify({app:'daily-planner',version:1,exported:new Date().toISOString(),data:S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='daily-planner-backup-'+todayK+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);flash('Backup exported')}
+function addItem(k){const e=$('#add-'+k),t=e.value.trim();if(!t){e.focus();return}D()[k].push({id:uid(),t,d:false,time:'',f:cur<todayK});save();render();$('#add-'+k).focus()}
+function carry(){const d=D(),nk=dk(new Date(fk(cur).getTime()+864e5+36e5)),nd=D(nk);let c=0;
+['prio','goals','rem','urg'].forEach(k=>d[k].forEach(i=>{if(!i.d&&!i.c){nd[k].push({id:uid(),t:i.t,d:false,time:i.time||''});i.c=true;c++}}));
+if(!c){flash('Nothing unfinished to move');return}if(confirm(c+' unfinished item(s) were copied to tomorrow. Keep them there?')){save();flash('Moved '+c+' item(s) to tomorrow')}else{['prio','goals','rem','urg'].forEach(k=>{nd[k]=nd[k].filter(n=>!d[k].some(i=>i.c&&i.t===n.t&&!n.moved));d[k].forEach(i=>delete i.c)});}}
+document.addEventListener('click',e=>{const n=e.target.closest('#nav button');if(n){view=n.dataset.v;render();scrollTo(0,0);return}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k,id=b.dataset.id,d=D();let re=true;
+if(a==='tog'){const i=d[k][find(k,id)];if(!i.d){i.d=true;pay(i)}else if(unpay(i))i.d=false;save()}
+else if(a==='up'||a==='dn'){const x=find(k,id),y=a==='up'?x-1:x+1;if(y>=0&&y<d[k].length){[d[k][x],d[k][y]]=[d[k][y],d[k][x]];save()}}
+else if(a==='del'){if(confirm('Delete this item?')){d[k].splice(find(k,id),1);save()}else re=false}
+else if(a==='add'){addItem(k);return}
+else if(a==='stog'){const s=d.sched[id]||(d.sched[id]={f:cur<todayK,t:'',d:false});if(!s.d){s.d=true;pay(s)}else if(unpay(s))s.d=false;save()}
+else if(a==='sclr'){if(confirm('Clear this activity?')){delete d.sched[id];save()}else re=false}
+else if(a==='sdel'){if(confirm('Remove this time slot?')){delete d.sched[id];save()}else re=false}
+else if(a==='sadd'){const t=$('#newslot').value;if(!t){flash('Pick a time first');return}d.sched[t]=d.sched[t]||{f:cur<todayK,t:'',d:false,e:true};save()}
+else if(a==='htog'){if(!d.self[id]){d.self[id]=true;const o={t:'habit'};pay(o);d.selfR[id]=o.r}else{const o={r:d.selfR[id]||0};if(unpay(o)){d.self[id]=false;d.selfR[id]=0}}save()}
+else if(a==='wal'){view='wallet';scrollTo(0,0)}
+else if(a==='spend'){const c=Math.round(parseFloat($('#sp-a').value)*100),n=$('#sp-n').value.trim();if(!(c>0)){flash('Enter an amount');return}if(c>avail()){flash('Only KSh '+fmt(avail())+' available');return}S.wal.spent.unshift({id:uid(),a:c,n,t:Date.now()});save();flash('Spent KSh '+fmt(c))}
+else if(a==='unspend'){if(confirm('Undo this spend and refund it to your wallet?')){S.wal.spent=S.wal.spent.filter(x=>x.id!==id);save()}else re=false}
+else if(a==='hadd'){const t=$('#add-hab').value.trim();if(!t)return;S.habits.push({id:uid(),t});save()}
+else if(a==='hdel'){if(confirm('Delete this habit? Past records keep their history.')){S.habits=S.habits.filter(x=>x.id!==id);save()}else re=false}
+else if(a==='day'){cur=dk(new Date(fk(cur).getTime()+(+b.dataset.n)*864e5+36e5))}
+else if(a==='goto'){cur=todayK=dk(new Date());settle();view='today'}
+else if(a==='mon'){calM=new Date(calM.getFullYear(),calM.getMonth()+ +b.dataset.n,1)}
+else if(a==='open'){cur=id;view='today';scrollTo(0,0)}
+else if(a==='fill'){const f=(x)=>['prio','goals','rem','urg'].flatMap(s=>d[s].filter(i=>!!i.d===x).map(i=>'• '+i.t)).concat(x?Object.entries(d.sched).filter(([,i])=>i.t&&i.d).map(([t,i])=>'• '+t+' '+i.t):Object.entries(d.sched).filter(([,i])=>i.t&&!i.d).map(([t,i])=>'• '+t+' '+i.t)).join('\n');d.rev.done=f(true);d.rev.fail=f(false);save()}
+else if(a==='carry'){carry();re=true}
+else if(a==='export'){download();return}
+else if(a==='import'){$('#file').click();return}
+else if(a==='rtoday'){if(confirm('Clear everything on '+cur+'?')&&confirm('This cannot be undone. Clear this day?')){S.days[cur]=blank();save()}else re=false}
+else if(a==='rall'){if(confirm('Delete ALL planner data on this device? Export a backup first if unsure.')&&confirm('Really delete everything? This cannot be undone.')){try{localStorage.setItem(KEY+'.prereset',JSON.stringify(S))}catch(_){}S=fix();save();flash('All data deleted')}else re=false}
+if(re)render()});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k,f=t.dataset.f,id=t.dataset.id;if(t.id==='q'){q=t.value;$('#hres').innerHTML=matches();return}
+if(!k)return;const d=D();
+if(k==='notes'){d.notes=t.value;grow(t)}else if(k==='rev'){d.rev[f]=t.value;grow(t)}
+else if(k==='sched'){const s=d.sched[id]||(d.sched[id]={f:cur<todayK,t:'',d:false});s.t=t.value}
+else{const i=d[k][find(k,id)];if(i)i[f]=t.value}save()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.s){const s=t.dataset.s;S.set[s]=s==='theme'?t.value:+t.value;if(S.set.start>S.set.end){S.set.end=S.set.start}theme();save();render()}
+if(t.dataset.w){const w=t.dataset.w,c=Math.max(0,Math.round(parseFloat(t.value)*100)||0);S.wal[w]=c;if(w==='pot'&&c<S.wal.earned)S.wal.pot=S.wal.earned;if(w==='fine')S.wal.since=todayK;save();render()}
+if(t.type==='time'&&t.dataset.k)save()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.enter){e.preventDefault();e.target.dataset.enter==='hab'?document.querySelector('[data-a=hadd]').click():addItem(e.target.dataset.enter)}});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),data=j.data||j;if(!data.days||typeof data.days!=='object')throw 0;
+if(!confirm('Replace current planner data with this backup ('+Object.keys(data.days).length+' days)?'))return;try{localStorage.setItem(KEY+'.prebackup',JSON.stringify(S))}catch(_){}
+S=fix(data);theme();flush();cur=todayK;render();flash('Backup restored')}catch(_){alert('This file is not a valid planner backup.')}};r.readAsText(f)});
+function wake(){if(document.visibilityState==='hidden'){if(timer)flush();return}const n=dk(new Date());if(n!==todayK){if(cur===todayK)cur=n;todayK=n;settle();render()}}
+document.addEventListener('visibilitychange',wake);addEventListener('pagehide',()=>{if(timer)flush()});
+theme();settle();render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+try{localStorage.setItem('__t','1');localStorage.removeItem('__t')}catch(e){const w=document.createElement('div');w.style.cssText='position:fixed;top:0;left:0;right:0;z-index:20;background:#c4361f;color:#fff;padding:10px;font-size:14px';w.textContent='Warning: this browser blocks saving for this file. Your data will NOT be kept. Open the file in Chrome from a localhost or https address.';document.body.appendChild(w)}
+</script>
+</body>
+</html>
